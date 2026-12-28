@@ -6,6 +6,13 @@ Telefonda, özellikle arabada kullanmak için hazırlanmış sade bir internet r
 
 **Aç:** https://mndemirel-byte.github.io/radyo-car/
 
+## Ekran görüntüleri
+
+<p>
+  <img src="docs/favoriler.png" width="270" alt="Favori kanallar ekranı, açık tema">
+  <img src="docs/kanal-bul.png" width="270" alt="Kanal bulma ekranı, koyu tema">
+</p>
+
 ## Özellikler
 
 - Kanal adına göre arama; Popüler, Haber, Pop, Rock, Türkü, Arabesk, Caz ve Klasik için hazır listeler
