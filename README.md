@@ -16,6 +16,7 @@ Telefonda, özellikle arabada kullanmak için hazırlanmış sade bir internet r
 ## Özellikler
 
 - Kanal adına göre arama; Popüler, Haber, Pop, Rock, Türkü, Arabesk, Caz ve Klasik için hazır listeler
+- Dizinde `http://` ile kayıtlı kanalların `https://` adresini deneyip yanıt verenleri sonuçlara ekleme
 - Favoriler: sıralama, yeniden adlandırma, yedekleme ve geri yükleme
 - Yayın adresini elle ekleme (yalnızca `https://`)
 - Kilit ekranı ve direksiyon tuşlarıyla favoriler arasında geçiş (cihaz destekliyorsa)

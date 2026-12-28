@@ -506,6 +506,25 @@ function setChip(id) {
   for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.chip === id);
 }
 
+// Dizinde http:// ile kayıtlı bir yayının https:// hâli çalışıyor mu? Yalnızca yanıtın başına bakar, yayını indirmez.
+async function httpsWorks(s) {
+  // Shoutcast kök adreste tarayıcıya web sayfası, "/;" adresinde ses verir
+  if (!isHls(s)) s.url = s.url.replace(/^(https:\/\/[^/?#]+)\/?$/, '$1/;');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  const get = mode => fetch(s.url, { mode, signal: ctl.signal, cache: 'no-store' });
+  try {
+    const r = await get('cors');
+    return r.ok && !/text\/html/i.test(r.headers.get('content-type') || '');
+  } catch {
+    // CORS izni yoksa <audio> yine çalabilir; hls.js ise çalamaz
+    if (ctl.signal.aborted || (isHls(s) && !(isApple && nativeHls))) return false;
+    try { await get('no-cors'); return true; } catch { return false; }
+  } finally {
+    clearTimeout(timer); ctl.abort();
+  }
+}
+
 async function runSearch(kind, value) {
   lastSearch = { kind, value };
   const seq = ++searchSeq;
@@ -513,33 +532,42 @@ async function runSearch(kind, value) {
   const msg = $('searchMsg');
   msg.className = 'msg'; msg.textContent = 'Aranıyor…';
   setChip(kind === 'chip' ? value : '');
-  const base = { hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: '40' };
+  const base = { hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '40' };
   if (tr) base.countrycode = 'TR';
   const queries = kind === 'name' ? [{ name: value }] : CHIPS[value].tags.map(t => t ? { tag: t } : {});
+  const find = https => Promise.all(queries.map(q => api('/json/stations/search?' + new URLSearchParams({ ...base, ...q, is_https: https }))));
+  const seen = new Set();
+  const toStations = lists => lists.flat()
+    .sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))
+    .map(d => ({ ...d, link: (d.url_resolved || d.url || '').replace(/^http:/i, 'https:') }))
+    .filter(d => {
+      if (!d.link.startsWith('https://') || seen.has(d.link)) return false;
+      seen.add(d.link); return true;
+    })
+    .slice(0, 40)
+    .map(d => ({
+      name: d.name.trim(),
+      url: d.link,
+      hls: d.hls ? 1 : 0,
+      logo: (d.favicon || '').startsWith('https://') ? d.favicon : '',
+      info: [tr ? '' : d.country, d.codec, d.bitrate ? d.bitrate + ' kbps' : ''].filter(Boolean).join(' · ')
+    }));
   try {
-    const lists = await Promise.all(queries.map(q => api('/json/stations/search?' + new URLSearchParams({ ...base, ...q }))));
+    const httpLists = find('false').catch(() => []);   // bu sorgu başarısız olursa asıl sonuçlar etkilenmesin
+    const secure = toStations(await find('true'));
     if (seq !== searchSeq) return;             // bu arada yeni bir arama başladı
-    const seen = new Set();
-    results = lists.flat()
-      .sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))
-      .filter(d => {
-        const u = d.url_resolved || d.url || '';
-        if (!u.startsWith('https://') || seen.has(u)) return false;
-        seen.add(u); return true;
-      })
-      .slice(0, 40)
-      .map(d => ({
-        name: d.name.trim(),
-        url: d.url_resolved || d.url,
-        hls: d.hls ? 1 : 0,
-        logo: (d.favicon || '').startsWith('https://') ? d.favicon : '',
-        info: [tr ? '' : d.country, d.codec, d.bitrate ? d.bitrate + ' kbps' : ''].filter(Boolean).join(' · ')
-      }));
+    results = secure;
     const what = kind === 'chip' ? CHIPS[value].label + ': ' : '';
+    msg.textContent = (results.length ? what + results.length + ' kanal bulundu. ' : '') + 'Diğerleri deneniyor…';
+    $('q').blur();
+    render();
+    const maybe = toStations(await httpLists);
+    const works = await Promise.all(maybe.map(httpsWorks));
+    if (seq !== searchSeq) return;
+    results = results.concat(maybe.filter((s, i) => works[i]));   // sona ekle: dokunurken liste kaymasın
     msg.textContent = results.length ? what + results.length + ' kanal bulundu.'
       : tr ? 'Türkiye\'de sonuç yok. "Yalnızca Türkiye" seçimini kaldırıp tekrar dene.'
       : 'Sonuç yok. Adı farklı yazmayı dene.';
-    $('q').blur();
   } catch {
     if (seq !== searchSeq) return;
     results = [];
