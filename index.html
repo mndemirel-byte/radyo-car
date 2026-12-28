@@ -317,11 +317,11 @@ function scheduleRetry() {
   if (retryTimer || !wantPlay) return;
   if (retries >= MAX_RETRY) {
     wantPlay = false; syncBtn();
-    setState('Bağlanamadı · ▶ ile dene', true);
+    setState('Bağlanamadı', true);
     return;
   }
   retries++;
-  setState(`Yeniden bağlanıyor (${retries}/${MAX_RETRY})…`);
+  setState(`Bağlanıyor (${retries}/${MAX_RETRY})…`);
   retryTimer = setTimeout(() => {
     retryTimer = null;
     if (wantPlay && current) start(current);
