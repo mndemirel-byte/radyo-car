@@ -317,11 +317,11 @@ function scheduleRetry() {
   if (retryTimer || !wantPlay) return;
   if (retries >= MAX_RETRY) {
     wantPlay = false; syncBtn();
-    setState('Bağlantı kurulamadı. ▶ ile tekrar dene.', true);
+    setState('Bağlanamadı · ▶ ile dene', true);
     return;
   }
   retries++;
-  setState(`Bağlantı koptu, yeniden deneniyor (${retries}/${MAX_RETRY})…`);
+  setState(`Yeniden bağlanıyor (${retries}/${MAX_RETRY})…`);
   retryTimer = setTimeout(() => {
     retryTimer = null;
     if (wantPlay && current) start(current);
@@ -332,7 +332,7 @@ function fail() {
   if (!current) return;
   if (wantPlay && played) return scheduleRetry();
   wantPlay = false; syncBtn();
-  setState('Bu yayın açılamadı. Başka bir kanal dene.', true);
+  setState('Yayın açılamadı', true);
 }
 
 function userPause() {
@@ -632,7 +632,7 @@ function sleepTick() {
   const btn = $('sleep');
   if (sleepEnd && Date.now() >= sleepEnd) {
     sleepEnd = 0; sleepIdx = 0;
-    if (wantPlay) { userPause(); setState('Uyku zamanlayıcısı yayını durdurdu'); }
+    if (wantPlay) { userPause(); setState('Uyku: yayın durdu'); }
   }
   const left = sleepEnd ? Math.ceil((sleepEnd - Date.now()) / 60000) : 0;
   btn.classList.toggle('on', !!sleepEnd);
