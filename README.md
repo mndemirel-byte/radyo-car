@@ -52,3 +52,7 @@ Ardından http://localhost:8000 adresine git.
 
 - [Radio Browser](https://www.radio-browser.info/): kanal dizini
 - [hls.js](https://github.com/video-dev/hls.js): Safari dışındaki tarayıcılarda HLS yayınları (jsDelivr üzerinden yüklenir)
+
+## Lisans
+
+[MIT](LICENSE)
