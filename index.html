@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Araba Radyosu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Radyo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<script>try{var t=localStorage.getItem("araba-radyosu-tema")||"light";if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--bg:#F2F2F7;--panel:#FFFFFF;--line:#E5E5EA;--text:#1C1C1E;--dim:#6E6E73;--accent:#007AFF;--ink:#FFFFFF;--tint:#E5F1FF;--bar:#FFFFFF;--bad:#FF3B30;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 20px rgba(0,0,0,.05);--seg:#E3E3E8;--segOn:#FFFFFF;--segInk:#007AFF;--top:rgba(242,242,247,.85);color-scheme:light}
+html[data-theme=dark]{--bg:#000000;--panel:#1C1C1E;--line:#38383A;--text:#FFFFFF;--dim:#98989F;--accent:#0A84FF;--ink:#FFFFFF;--tint:#0B2A4A;--bar:#1C1C1E;--bad:#FF453A;--shadow:none;--seg:#1C1C1E;--segOn:#48484A;--segInk:#FFFFFF;--top:rgba(0,0,0,.8);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:520px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(140px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior-y:none}
+#top{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--top);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left))}
+.seg{display:flex;gap:4px;max-width:492px;margin:0 auto;background:var(--seg);border-radius:12px;padding:3px}
+.seg button{flex:1;min-width:0;min-height:40px;border-radius:9px;background:none;color:var(--dim);font-size:15px;font-weight:600;padding:0 6px}
+.seg button[aria-selected=true],.seg button[aria-checked=true]{background:var(--segOn);color:var(--segInk);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stack{display:grid;gap:8px}
+textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+details{margin-top:28px;color:var(--dim)}
+summary{cursor:pointer;padding:10px 0;font-size:15px;font-weight:600}
+details .stack{margin-top:4px}
+details .row button{flex:1;min-width:0;padding:0 8px;font-size:15px}
+.ghost{border:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -14px 0;padding:2px 14px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;font-size:15px;border:1px solid var(--line);white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+.switch{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--dim);min-height:40px}
+.switch input{width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--accent)}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet form{width:100%;max-width:520px;background:var(--bg);border-radius:20px 20px 0 0;padding:20px calc(16px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#sheet h2{margin:0 0 4px}
+#sheet .row button{flex:1}
+#editHint{margin:0 0 10px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:26px 0 8px}
+input,button{font:inherit;color:inherit}
+input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:52px}
+input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:12px;background:var(--panel);min-height:52px;padding:0 16px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+.primary{box-shadow:0 4px 12px rgba(0,122,255,.3);background:var(--accent);color:var(--ink);font-weight:600}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+li{display:flex;gap:8px;align-items:stretch;min-width:0}
+section{min-width:0}
+.st{flex:1;min-width:0;text-align:left;padding:12px 16px;min-height:64px;border:1px solid var(--line)}
+.st b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st small{color:var(--dim);font-size:13px}
+.st.on{border-color:var(--accent);background:var(--tint)}
+.icon{flex:none;width:56px;padding:0;font-size:22px;border:1px solid var(--line)}
+.head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.head h2{margin:0}
+.head button{min-height:40px;font-size:14px;border:1px solid var(--line)}
+#favs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{box-shadow:var(--shadow);background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.card.on{border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 1px var(--accent)}
+.cardPlay{background:none;border-radius:0;flex:1;min-height:112px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.cardPlay:active{background:var(--tint)}
+.cardPlay b{font-weight:600;font-size:13px;line-height:1.25;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.av{width:50px;height:50px;border-radius:14px;box-shadow:0 4px 10px rgba(0,0,0,.12);display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff;overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:contain}
+.tools{display:flex;border-top:1px solid var(--line)}
+.tools button{flex:1;min-width:0;min-height:44px;border-radius:0;background:none;font-size:16px;padding:0}
+.tools button+button{border-left:1px solid var(--line)}
+.tools .del{color:var(--bad)}
+.msg{color:var(--dim);font-size:15px;margin:8px 0}
+.empty{color:var(--dim);text-align:center;padding:48px 16px}
+.empty p{margin:0 0 16px}
+.msg.err{color:var(--bad)}
+#bar{box-shadow:0 -4px 20px rgba(0,0,0,.06);position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);padding:10px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));display:flex;gap:12px;align-items:center}
+#bar div{flex:1;min-width:0}
+#now{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#state{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sleep{flex:none;width:60px;height:60px;padding:0;font-size:22px;background:none;border:1px solid var(--line)}
+#sleep.on{font-size:15px;font-weight:600;color:var(--accent);border-color:var(--accent);background:var(--tint)}
+#theme{margin:0;max-width:none}
+#toggle{width:72px;height:60px;font-size:24px;flex:none}
+</style>
+</head>
+<body>
+<header id="top">
+  <nav class="seg" role="tablist" aria-label="Bölümler">
+    <button role="tab" id="tabFavs" aria-controls="viewFavs" aria-selected="true">Favori Kanallar</button>
+    <button role="tab" id="tabFind" aria-controls="viewFind" aria-selected="false">Kanal Bul</button>
+  </nav>
+</header>
+
+<section id="viewFavs" role="tabpanel" aria-labelledby="tabFavs">
+  <div class="head">
+    <h2 id="favCount">Favoriler</h2>
+    <button id="edit" type="button" hidden>Düzenle</button>
+  </div>
+  <p class="msg" id="editHint" hidden>Adını değiştirmek için karta dokun; ◀ ▶ sırayı değiştirir, ✕ çıkarır.</p>
+  <div id="favs"></div>
+  <div class="empty" id="favEmpty">
+    <p>Henüz favori kanalın yok.</p>
+    <button class="primary" id="goFind" type="button">Kanal bul</button>
+  </div>
+<div class="head" style="margin-top:28px"><h2 id="themeLbl">Tema</h2></div>
+  <div class="seg" id="theme" role="radiogroup" aria-labelledby="themeLbl">
+    <button type="button" role="radio" data-t="light" aria-checked="true">Açık</button>
+    <button type="button" role="radio" data-t="dark" aria-checked="false">Koyu</button>
+    <button type="button" role="radio" data-t="auto" aria-checked="false">Otomatik</button>
+  </div>
+  <details id="backup">
+    <summary>Yedekle / geri yükle</summary>
+    <div class="stack">
+      <p class="msg">Favoriler yalnızca bu cihazda saklanır. Yedeği kopyalayıp Notlar'a kaydet; başka cihazda buraya yapıştırıp geri yükle.</p>
+      <textarea id="backupText" rows="4" placeholder="Yedek metnini buraya yapıştır" aria-label="Yedek metni" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="ghost" id="backupCopy" type="button">Yedeği kopyala</button>
+        <button class="primary" id="backupLoad" type="button">Geri yükle</button>
+      </div>
+      <p class="msg" id="backupMsg"></p>
+    </div>
+  </details>
+</section>
+
+<section id="viewFind" role="tabpanel" aria-labelledby="tabFind" hidden>
+  <h2>Kanal ara</h2>
+  <form class="row" id="searchForm">
+    <input id="q" type="search" placeholder="Kanal adı (ör. TRT, Power)" autocomplete="off" enterkeyhint="search" aria-label="Kanal adı">
+    <button class="primary" type="submit">Ara</button>
+  </form>
+  <label class="switch"><input type="checkbox" id="onlyTR" checked> Yalnızca Türkiye'deki kanallar</label>
+  <div class="chips" id="chips" role="group" aria-label="Hazır listeler">
+    <button type="button" data-chip="pop" aria-pressed="false">Popüler</button>
+    <button type="button" data-chip="haber" aria-pressed="false">Haber</button>
+    <button type="button" data-chip="popmuzik" aria-pressed="false">Pop</button>
+    <button type="button" data-chip="rock" aria-pressed="false">Rock</button>
+    <button type="button" data-chip="turku" aria-pressed="false">Türkü</button>
+    <button type="button" data-chip="arabesk" aria-pressed="false">Arabesk</button>
+    <button type="button" data-chip="caz" aria-pressed="false">Caz</button>
+    <button type="button" data-chip="klasik" aria-pressed="false">Klasik</button>
+  </div>
+  <p class="msg" id="searchMsg">Kanala dokununca çalar, ☆ favorilere ekler.</p>
+  <ul id="results"></ul>
+
+  <h2>Yayın adresini elle ekle</h2>
+  <form id="addForm" class="stack">
+    <input id="addName" placeholder="Kanal adı" aria-label="Kanal adı" required>
+    <input id="addUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://… yayın adresi" aria-label="Yayın adresi" required>
+    <button class="primary" type="submit">Favorilere ekle</button>
+    <p class="msg" id="addMsg"></p>
+  </form>
+</section>
+
+<div id="sheet" hidden>
+  <form id="renameForm" class="stack">
+    <h2 id="renameLbl">Kanalı yeniden adlandır</h2>
+    <input id="renameInput" maxlength="60" required aria-labelledby="renameLbl" autocomplete="off">
+    <div class="row">
+      <button type="button" class="ghost" id="renameCancel">Vazgeç</button>
+      <button type="submit" class="primary">Kaydet</button>
+    </div>
+  </form>
+</div>
+
+<div id="bar">
+  <div>
+    <div id="now">Kanal seçilmedi</div>
+    <div id="state">Bir kanala dokun</div>
+  </div>
+  <button id="sleep" type="button" aria-label="Uyku zamanlayıcısı: kapalı">☾</button>
+  <button id="toggle" class="primary" aria-label="Çal / durdur" disabled>▶</button>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+const API_HOSTS = ['de1', 'fi1', 'all', 'de2', 'nl1', 'at1'].map(h => `https://${h}.api.radio-browser.info`);
+const KEY = 'araba-radyosu-favoriler';
+const KEY_LAST = 'araba-radyosu-son-kanal';
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+
+let favs = load();
+let results = [];
+let current = null;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(favs)); } catch {}
+}
+const isFav = s => favs.some(f => f.url === s.url);
+
+let editing = false;
+const APPLE = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#5856D6', '#FF2D55', '#30B0C7'];
+
+function initials(name) {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toLocaleUpperCase('tr');
+}
+function hue(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.codePointAt(0)) % 360;
+  return h;
+}
+function move(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= favs.length) return;
+  [favs[i], favs[j]] = [favs[j], favs[i]];
+  save(); render();
+}
+
+function card(s, i) {
+  const d = document.createElement('div');
+  d.className = 'card' + (current && current.url === s.url ? ' on' : '');
+  const p = document.createElement('button');
+  p.className = 'cardPlay';
+  p.setAttribute('aria-label', s.name + ' çal');
+  const av = document.createElement('span');
+  av.className = 'av';
+  av.style.background = APPLE[hue(s.name) % APPLE.length];
+  av.textContent = initials(s.name);
+  if (s.logo) {
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => { av.textContent = ''; av.style.background = '#fff'; av.append(img); };
+    img.src = s.logo;
+  }
+  const b = document.createElement('b'); b.textContent = s.name;
+  p.append(av, b);
+  p.onclick = () => editing ? openRename(i) : tune(s);
+  if (editing) p.setAttribute('aria-label', s.name + ' adını değiştir');
+  d.append(p);
+  if (editing) {
+    const t = document.createElement('div'); t.className = 'tools';
+    const mk = (txt, label, fn, cls) => {
+      const x = document.createElement('button');
+      x.textContent = txt; x.setAttribute('aria-label', s.name + ' ' + label); x.onclick = fn;
+      if (cls) x.className = cls;
+      return x;
+    };
+    t.append(
+      mk('◀', 'öne al', () => move(i, -1)),
+      mk('✕', 'favorilerden çıkar', () => { favs = favs.filter(f => f.url !== s.url); save(); render(); }, 'del'),
+      mk('▶', 'sona doğru al', () => move(i, 1))
+    );
+    d.append(t);
+  }
+  return d;
+}
+
+function item(s, inFavs) {
+  const li = document.createElement('li');
+  const play = document.createElement('button');
+  play.className = 'st' + (current && current.url === s.url ? ' on' : '');
+  const b = document.createElement('b'); b.textContent = s.name;
+  const sm = document.createElement('small'); sm.textContent = s.info || '';
+  play.append(b, sm);
+  play.onclick = () => tune(s);
+  const act = document.createElement('button');
+  act.className = 'icon';
+  if (inFavs) {
+    act.textContent = '✕'; act.setAttribute('aria-label', s.name + ' favorilerden çıkar');
+    act.onclick = () => { favs = favs.filter(f => f.url !== s.url); save(); render(); };
+  } else {
+    const on = isFav(s);
+    act.textContent = on ? '★' : '☆'; act.setAttribute('aria-label', s.name + ' favorilere ekle');
+    act.onclick = () => { if (!isFav(s)) { favs.push(s); save(); render(); } };
+  }
+  li.append(play, act);
+  return li;
+}
+
+function render() {
+  if (!favs.length) editing = false;
+  $('favs').replaceChildren(...favs.map(card));
+  $('favEmpty').hidden = favs.length > 0;
+  $('edit').hidden = !favs.length;
+  $('edit').textContent = editing ? 'Bitti' : 'Düzenle';
+  $('editHint').hidden = !editing;
+  $('favCount').textContent = favs.length ? favs.length + ' kanal' : 'Favoriler';
+  $('results').replaceChildren(...results.map(s => item(s, false)));
+}
+
+// HLS (.m3u8) yayınları: Safari kendisi çalar; diğer tarayıcılarda hls.js yüklenir.
+const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+const nativeHls = !!audio.canPlayType('application/vnd.apple.mpegurl');
+const UA = navigator.userAgent;
+const isApple = /iP(hone|ad|od)/.test(UA) || (/Safari/.test(UA) && !/Chrome|Chromium|Android|Edg/.test(UA));
+const isHls = s => !!s.hls || /\.m3u8(\?|$)/i.test(s.url);
+let hls = null, hlsLib = null;
+
+function loadHlsJs() {
+  return hlsLib || (hlsLib = new Promise((ok, no) => {
+    const sc = document.createElement('script');
+    sc.src = HLS_JS; sc.onload = ok;
+    sc.onerror = () => { hlsLib = null; no(); };
+    document.head.append(sc);
+  }));
+}
+
+// Yeniden bağlanma: daha önce çalmış bir yayın koparsa artan aralıklarla tekrar dener.
+const MAX_RETRY = 6;
+let wantPlay = false, played = false, retries = 0, retryTimer = null, stallTimer = null;
+
+function clearTimers() {
+  clearTimeout(retryTimer); clearTimeout(stallTimer);
+  retryTimer = stallTimer = null;
+}
+function syncBtn() { $('toggle').textContent = wantPlay ? '❚❚' : '▶'; }
+
+function scheduleRetry() {
+  if (retryTimer || !wantPlay) return;
+  if (retries >= MAX_RETRY) {
+    wantPlay = false; syncBtn();
+    setState('Bağlantı kurulamadı. ▶ ile tekrar dene.', true);
+    return;
+  }
+  retries++;
+  setState(`Bağlantı koptu, yeniden deneniyor (${retries}/${MAX_RETRY})…`);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (wantPlay && current) start(current);
+  }, Math.min(2000 * 2 ** (retries - 1), 15000));
+}
+
+function fail() {
+  if (!current) return;
+  if (wantPlay && played) return scheduleRetry();
+  wantPlay = false; syncBtn();
+  setState('Bu yayın açılamadı. Başka bir kanal dene.', true);
+}
+
+function userPause() {
+  wantPlay = false; clearTimers(); syncBtn();
+  audio.pause();
+  if (hls) { hls.destroy(); hls = null; }   // duraklatınca veri indirmeyi de kes
+  setState('Durduruldu');
+}
+
+function userPlay() {
+  if (!current) return;
+  wantPlay = true; retries = 0; clearTimers(); syncBtn();
+  setState('Bağlanıyor…');
+  setMeta(current);
+  start(current);
+}
+
+// Çalan şarkı: HLS yayınlarının ID3 etiketlerinden okunur (yayın gönderiyorsa)
+let song = '';
+function setMeta(s) {
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata(
+      song ? { title: song, artist: s.name } : { title: s.name, artist: 'Canlı radyo' });
+  }
+}
+function showPlaying() { setState(song ? '♪ ' + song : 'Çalıyor'); }
+function readCues(track) {
+  try {
+    let title = '', artist = '';
+    for (const c of track.activeCues || []) {
+      const v = c.value;
+      if (!v || typeof v.data !== 'string') continue;
+      if (v.key === 'TIT2') title = v.data.trim();
+      else if (v.key === 'TPE1') artist = v.data.trim();
+    }
+    const found = [artist, title].filter(Boolean).join(' – ');
+    if (!found || found === song || !current) return;
+    song = found;
+    setMeta(current);
+    if (wantPlay && played && !audio.paused) showPlaying();
+  } catch {}
+}
+function watchTrack(track) {
+  try {
+    if (!track || track.kind !== 'metadata' || track._watched) return;
+    track._watched = true;
+    track.mode = 'hidden';
+    track.addEventListener('cuechange', () => readCues(track));
+  } catch {}
+}
+try {
+  audio.textTracks.addEventListener('addtrack', e => watchTrack(e.track));
+} catch {}
+
+function playNative(s) {
+  audio.src = s.url;
+  audio.play().catch(() => {});
+}
+
+async function start(s) {
+  clearTimeout(stallTimer); stallTimer = null;
+  if (hls) { hls.destroy(); hls = null; }
+  // HLS'i Apple cihazlar kendisi çalar; diğer tarayıcılarda (yerleşik destek bildirseler bile) hls.js daha güvenilir
+  if (!isHls(s) || (isApple && nativeHls)) return playNative(s);
+  setState('Bağlanıyor…');
+  try { await loadHlsJs(); } catch {
+    if (current !== s) return;
+    return nativeHls ? playNative(s) : fail();
+  }
+  if (current !== s) return;                 // bu arada başka kanal seçildi
+  if (!window.Hls || !Hls.isSupported()) return nativeHls ? playNative(s) : fail();
+  hls = new Hls();
+  hls.on(Hls.Events.ERROR, (e, d) => {
+    if (!d.fatal) return;
+    hls.destroy(); hls = null; fail();
+  });
+  hls.loadSource(s.url);
+  hls.attachMedia(audio);
+  audio.play().catch(() => {});
+}
+
+function tune(s) {
+  current = s;
+  played = false;
+  song = '';
+  try { localStorage.setItem(KEY_LAST, JSON.stringify(s)); } catch {}
+  $('toggle').disabled = false;
+  $('now').textContent = s.name;
+  userPlay();
+  render();
+}
+
+function setState(t, err) {
+  $('state').textContent = t;
+  $('state').style.color = err ? 'var(--bad)' : '';
+}
+
+function step(dir) {
+  if (!favs.length) return;
+  const i = current ? favs.findIndex(f => f.url === current.url) : -1;
+  tune(favs[(i + dir + favs.length) % favs.length]);
+}
+
+$('toggle').onclick = () => { if (wantPlay) userPause(); else userPlay(); };
+
+audio.addEventListener('playing', () => {
+  played = true; retries = 0;
+  clearTimeout(stallTimer); stallTimer = null;
+  showPlaying();
+});
+function onStall() {
+  if (!wantPlay) return;
+  setState('Arabelleğe alınıyor…');
+  if (!played || stallTimer || retryTimer) return;
+  stallTimer = setTimeout(() => {           // 12 sn içinde toparlanmazsa yeniden bağlan
+    stallTimer = null;
+    if (wantPlay && audio.readyState < 3) scheduleRetry();
+  }, 12000);
+}
+audio.addEventListener('waiting', onStall);
+audio.addEventListener('stalled', onStall);
+audio.addEventListener('pause', () => {
+  // Sistem kaynaklı duraklatma (arama, kilit ekranı düğmesi): kanal değiştirirken tetiklenmez
+  if (audio.ended) { if (wantPlay) scheduleRetry(); return; }   // canlı yayın 'bitti' = bağlantı koptu
+  if (wantPlay && !retryTimer && audio.readyState >= 2) { wantPlay = false; clearTimers(); syncBtn(); setState('Durduruldu'); }
+});
+audio.addEventListener('ended', () => { if (wantPlay) scheduleRetry(); });
+audio.addEventListener('error', () => { if (!hls) fail(); });
+addEventListener('online', () => {
+  if (!wantPlay || !current || !retryTimer) return;
+  clearTimeout(retryTimer); retryTimer = null;
+  start(current);
+});
+
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  ms.setActionHandler('play', userPlay);
+  ms.setActionHandler('pause', userPause);
+  ms.setActionHandler('nexttrack', () => step(1));       // direksiyon / kilit ekranı: sonraki favori
+  ms.setActionHandler('previoustrack', () => step(-1));  // önceki favori
+}
+
+async function api(path) {
+  let last;
+  for (const host of API_HOSTS) {
+    try {
+      const r = await fetch(host + path);
+      if (r.ok) return await r.json();
+      last = new Error(r.status);
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+
+// Arama: ada göre, hazır listeler (popüler / tür) ve "Yalnızca Türkiye" süzgeci
+const KEY_TR = 'araba-radyosu-yalniz-tr';
+const CHIPS = {
+  pop: { label: 'Popüler', tags: [''] },
+  haber: { label: 'Haber', tags: ['news', 'haber'] },
+  popmuzik: { label: 'Pop', tags: ['pop'] },
+  rock: { label: 'Rock', tags: ['rock'] },
+  turku: { label: 'Türkü', tags: ['türkü', 'halk'] },
+  arabesk: { label: 'Arabesk', tags: ['arabesk'] },
+  caz: { label: 'Caz', tags: ['jazz', 'caz'] },
+  klasik: { label: 'Klasik', tags: ['classical', 'klasik'] }
+};
+try { $('onlyTR').checked = localStorage.getItem(KEY_TR) !== '0'; } catch {}
+let lastSearch = null, searchSeq = 0;
+
+function setChip(id) {
+  for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.chip === id);
+}
+
+async function runSearch(kind, value) {
+  lastSearch = { kind, value };
+  const seq = ++searchSeq;
+  const tr = $('onlyTR').checked;
+  const msg = $('searchMsg');
+  msg.className = 'msg'; msg.textContent = 'Aranıyor…';
+  setChip(kind === 'chip' ? value : '');
+  const base = { hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: '40' };
+  if (tr) base.countrycode = 'TR';
+  const queries = kind === 'name' ? [{ name: value }] : CHIPS[value].tags.map(t => t ? { tag: t } : {});
+  try {
+    const lists = await Promise.all(queries.map(q => api('/json/stations/search?' + new URLSearchParams({ ...base, ...q }))));
+    if (seq !== searchSeq) return;             // bu arada yeni bir arama başladı
+    const seen = new Set();
+    results = lists.flat()
+      .sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))
+      .filter(d => {
+        const u = d.url_resolved || d.url || '';
+        if (!u.startsWith('https://') || seen.has(u)) return false;
+        seen.add(u); return true;
+      })
+      .slice(0, 40)
+      .map(d => ({
+        name: d.name.trim(),
+        url: d.url_resolved || d.url,
+        hls: d.hls ? 1 : 0,
+        logo: (d.favicon || '').startsWith('https://') ? d.favicon : '',
+        info: [tr ? '' : d.country, d.codec, d.bitrate ? d.bitrate + ' kbps' : ''].filter(Boolean).join(' · ')
+      }));
+    const what = kind === 'chip' ? CHIPS[value].label + ': ' : '';
+    msg.textContent = results.length ? what + results.length + ' kanal bulundu.'
+      : tr ? 'Türkiye\'de sonuç yok. "Yalnızca Türkiye" seçimini kaldırıp tekrar dene.'
+      : 'Sonuç yok. Adı farklı yazmayı dene.';
+    $('q').blur();
+  } catch {
+    if (seq !== searchSeq) return;
+    results = [];
+    msg.className = 'msg err';
+    msg.textContent = 'Kanal dizinine ulaşılamadı. Bağlantını kontrol edip tekrar dene.';
+  }
+  render();
+}
+
+$('searchForm').onsubmit = e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (q) runSearch('name', q);
+};
+for (const b of $('chips').children) b.onclick = () => { $('q').value = ''; runSearch('chip', b.dataset.chip); };
+$('onlyTR').onchange = () => {
+  try { localStorage.setItem(KEY_TR, $('onlyTR').checked ? '1' : '0'); } catch {}
+  if (lastSearch) runSearch(lastSearch.kind, lastSearch.value);
+};
+
+// Favori kanalı yeniden adlandırma (Düzenle açıkken karta dokununca)
+let renameIdx = -1;
+function openRename(i) {
+  renameIdx = i;
+  $('renameInput').value = favs[i].name;
+  $('sheet').hidden = false;
+  $('renameInput').focus(); $('renameInput').select();
+}
+function closeRename() { $('sheet').hidden = true; renameIdx = -1; }
+$('renameCancel').onclick = closeRename;
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeRename(); };
+$('renameForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('renameInput').value.trim(), f = favs[renameIdx];
+  if (!name || !f) return;
+  f.name = name;
+  save();
+  if (current && current.url === f.url) {
+    current.name = name;
+    $('now').textContent = name;
+    setMeta(current);
+    try { localStorage.setItem(KEY_LAST, JSON.stringify(current)); } catch {}
+  }
+  closeRename(); render();
+};
+
+$('edit').onclick = () => { editing = !editing; render(); };
+
+function show(tab) {
+  const find = tab === 'find';
+  $('viewFind').hidden = !find;
+  $('viewFavs').hidden = find;
+  $('tabFind').setAttribute('aria-selected', find);
+  $('tabFavs').setAttribute('aria-selected', !find);
+  window.scrollTo(0, 0);
+}
+$('tabFavs').onclick = () => show('favs');
+$('tabFind').onclick = () => show('find');
+$('goFind').onclick = () => show('find');
+
+// Arama kutusu boşaltılınca sonuçları da temizle
+$('q').addEventListener('input', () => {
+  if ($('q').value.trim()) return;
+  results = []; lastSearch = null; searchSeq++; setChip('');
+  const msg = $('searchMsg');
+  msg.className = 'msg';
+  msg.textContent = 'Kanala dokununca çalar, ☆ favorilere ekler.';
+  render();
+});
+
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('addName').value.trim(), url = $('addUrl').value.trim();
+  const msg = $('addMsg');
+  if (!url.startsWith('https://')) {
+    msg.className = 'msg err';
+    msg.textContent = 'Adres https:// ile başlamalı; http yayınlarını Safari bu sayfada çalmaz.';
+    return;
+  }
+  if (!favs.some(f => f.url === url)) { favs.push({ name, url, info: 'Elle eklendi' }); save(); }
+  e.target.reset();
+  msg.className = 'msg'; msg.textContent = name + ' favorilere eklendi.';
+  render();
+};
+
+// Uyku zamanlayıcısı: düğme Kapalı → 15 → 30 → 60 dk arasında döner
+const SLEEP = [0, 15, 30, 60];
+let sleepIdx = 0, sleepEnd = 0;
+function sleepTick() {
+  const btn = $('sleep');
+  if (sleepEnd && Date.now() >= sleepEnd) {
+    sleepEnd = 0; sleepIdx = 0;
+    if (wantPlay) { userPause(); setState('Uyku zamanlayıcısı yayını durdurdu'); }
+  }
+  const left = sleepEnd ? Math.ceil((sleepEnd - Date.now()) / 60000) : 0;
+  btn.classList.toggle('on', !!sleepEnd);
+  btn.textContent = sleepEnd ? left + ' dk' : '☾';
+  btn.setAttribute('aria-label', 'Uyku zamanlayıcısı: ' + (sleepEnd ? left + ' dakika kaldı' : 'kapalı'));
+}
+$('sleep').onclick = () => {
+  sleepIdx = (sleepIdx + 1) % SLEEP.length;
+  sleepEnd = SLEEP[sleepIdx] ? Date.now() + SLEEP[sleepIdx] * 60000 : 0;
+  sleepTick();
+};
+setInterval(sleepTick, 5000);
+audio.addEventListener('timeupdate', sleepTick);   // arka planda da güvenilir çalışsın
+
+// Tema: Açık / Koyu / Otomatik (telefonun ayarını izler)
+const KEY_THEME = 'araba-radyosu-tema';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+let theme = 'light';
+try { theme = localStorage.getItem(KEY_THEME) || 'light'; } catch {}
+function applyTheme() {
+  const eff = theme === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : theme;
+  document.documentElement.dataset.theme = eff;
+  document.querySelector('meta[name=theme-color]').content = eff === 'dark' ? '#000000' : '#F2F2F7';
+  for (const b of $('theme').children) b.setAttribute('aria-checked', b.dataset.t === theme);
+}
+for (const b of $('theme').children) b.onclick = () => {
+  theme = b.dataset.t;
+  try { localStorage.setItem(KEY_THEME, theme); } catch {}
+  applyTheme();
+};
+darkQuery.addEventListener('change', applyTheme);
+applyTheme();
+
+// Yedekleme
+$('backupCopy').onclick = async () => {
+  const msg = $('backupMsg'), box = $('backupText');
+  msg.className = 'msg';
+  if (!favs.length) { msg.textContent = 'Yedeklenecek favori yok.'; return; }
+  box.value = JSON.stringify(favs.map(({ name, url, hls, logo }) => ({ name, url, hls: hls ? 1 : 0, logo: logo || '' })));
+  try {
+    await navigator.clipboard.writeText(box.value);
+    msg.textContent = favs.length + ' kanal kopyalandı. Notlar\'a yapıştırıp sakla.';
+  } catch {
+    box.focus(); box.select();
+    msg.textContent = 'Otomatik kopyalanamadı; kutudaki metni seçip kopyala.';
+  }
+};
+$('backupLoad').onclick = () => {
+  const msg = $('backupMsg');
+  let list;
+  try { list = JSON.parse($('backupText').value); } catch { list = null; }
+  if (!Array.isArray(list)) {
+    msg.className = 'msg err';
+    msg.textContent = 'Bu metin geçerli bir yedek değil. Yedeği eksiksiz yapıştır.';
+    return;
+  }
+  let added = 0;
+  for (const x of list) {
+    if (!x || typeof x.name !== 'string' || typeof x.url !== 'string') continue;
+    if (!x.url.startsWith('https://') || favs.some(f => f.url === x.url)) continue;
+    favs.push({ name: x.name.slice(0, 120), url: x.url, hls: x.hls ? 1 : 0, info: '',
+      logo: typeof x.logo === 'string' && x.logo.startsWith('https://') ? x.logo : '' });
+    added++;
+  }
+  save(); render();
+  msg.className = 'msg';
+  msg.textContent = added ? added + ' kanal eklendi.' : 'Eklenecek yeni kanal yok; hepsi zaten favorilerde.';
+  if (added) $('backupText').value = '';
+};
+
+// Son dinlenen kanalı hazır getir (iOS sesi kendiliğinden başlatmaz; ▶ ile çalar)
+try {
+  const last = JSON.parse(localStorage.getItem(KEY_LAST));
+  if (last && typeof last.url === 'string' && last.url.startsWith('https://')) {
+    current = last;
+    $('toggle').disabled = false;
+    $('now').textContent = last.name;
+    setState('Son dinlenen kanal · çalmak için ▶');
+  }
+} catch {}
+
+render();
+
+// Çevrimdışı açılış: arayüzü önbelleğe alır (yayın için yine internet gerekir)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+</script>
+</body>
+</html>
