@@ -128,7 +128,7 @@ section{min-width:0}
 <section id="viewFind" role="tabpanel" aria-labelledby="tabFind" hidden>
   <h2>Kanal ara</h2>
   <form class="row" id="searchForm">
-    <input id="q" type="search" placeholder="Kanal adı (ör. TRT, Power)" autocomplete="off" enterkeyhint="search" aria-label="Kanal adı">
+    <input id="q" type="search" placeholder="Kanal adı veya adresi" autocomplete="off" enterkeyhint="search" aria-label="Kanal adı veya web adresi">
     <button class="primary" type="submit">Ara</button>
   </form>
   <label class="switch"><input type="checkbox" id="onlyTR" checked> Yalnızca Türkiye'deki kanallar</label>
@@ -577,10 +577,45 @@ async function runSearch(kind, value) {
   render();
 }
 
+// Yapıştırılan web adresi: sayfa başka siteden okunamadığı için kanal adı adresin kendisinden çıkarılır
+function parseLink(text) {
+  const m = text.match(/https?:\/\/\S+/i) || text.match(/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i);
+  if (!m) return null;
+  try { return new URL(/^https?:/i.test(m[0]) ? m[0] : 'https://' + m[0]); } catch { return null; }
+}
+function namesFromLink(u) {
+  const clean = s => s.replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_+.\s]+/g, ' ')
+    .replace(/(^| )(canl[ıi]|dinle|yay[ıi]n[ıi]?|izle|live|listen|online|index)(?= |$)/gi, ' ').replace(/ +/g, ' ').trim();
+  let path = u.pathname;
+  try { path = decodeURIComponent(path); } catch {}
+  const page = clean(path.split('/').filter(Boolean).pop() || '');
+  const site = clean(u.hostname.replace(/(\.(com|net|org|gov|edu|gen|web|bel))?\.[a-z]+$/i, '').split('.').pop());
+  const spaced = site.replace(/^(radyo|radio)(?=\S)/i, '$1 ').replace(/(\S)(fm|radyo|radio)$/i, '$1 $2');
+  return [...new Set([page, spaced, site])].filter(n => n.length > 1);
+}
+async function searchLink(u) {
+  for (const name of namesFromLink(u)) {
+    $('q').value = name;                       // ne arandığı görünsün
+    const done = runSearch('name', name), seq = searchSeq;
+    await done;
+    if (seq !== searchSeq || results.length || $('searchMsg').classList.contains('err')) return;
+  }
+}
+
 $('searchForm').onsubmit = e => {
   e.preventDefault();
   const q = $('q').value.trim();
-  if (q) runSearch('name', q);
+  if (!q) return;
+  const link = parseLink(q);
+  if (!link) return runSearch('name', q);
+  if (/\.(m3u8?|mp3|aac|ogg|pls)$|\/(stream|;)$/i.test(link.pathname)) {   // doğrudan yayın adresi
+    $('addUrl').value = link.href;
+    $('searchMsg').className = 'msg';
+    $('searchMsg').textContent = 'Bu bir yayın adresi. Aşağıda kanala bir ad verip favorilere ekle.';
+    $('addName').focus();
+    return;
+  }
+  searchLink(link);
 };
 for (const b of $('chips').children) b.onclick = () => { $('q').value = ''; runSearch('chip', b.dataset.chip); };
 $('onlyTR').onchange = () => {
